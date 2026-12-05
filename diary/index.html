@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2eee7">
+<title>狐熊日记 · Chat Archive</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+<style>
+:root{--bg:#f4f0e9;--panel:#fffdf9;--side:#28322c;--side2:#344139;--sideText:#eef3ed;--ink:#2f332f;--muted:#777b75;--line:#ddd8cf;--bubbleU:#e7ece4;--bubbleA:#fff;--accent:#69816c;--accent2:#536956;--soft:#eef3eb;--shadow:0 14px 40px rgba(55,48,39,.09)}
+body[data-theme="dark"]{--bg:#171a18;--panel:#222724;--side:#141815;--side2:#222a24;--sideText:#e8eee9;--ink:#e5e9e5;--muted:#a6ada7;--line:#394039;--bubbleU:#344137;--bubbleA:#292f2b;--accent:#8ca88f;--accent2:#9bb39e;--soft:#303a32;--shadow:0 16px 46px rgba(0,0,0,.28)}
+body[data-theme="sepia"]{--bg:#f1eadc;--panel:#fbf5e9;--side:#5b4b3b;--side2:#6c5a48;--sideText:#fff7ea;--ink:#463b31;--muted:#8d7d6c;--line:#deceb7;--bubbleU:#eadbc2;--bubbleA:#fffaf0;--accent:#9a795b;--accent2:#806148;--soft:#eee1ce}
+body[data-theme="sage"]{--bg:#edf3ea;--panel:#fbfdf8;--side:#34463a;--side2:#405548;--sideText:#f0f6ee;--ink:#2f3d33;--muted:#728071;--line:#d2ddd0;--bubbleU:#dcebd8;--bubbleA:#f8fcf5;--accent:#6c8a6d;--accent2:#567057;--soft:#e6f0e2}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans CJK SC",sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{height:100vh;height:100dvh;display:flex}
+.sidebar{width:320px;flex:0 0 320px;background:var(--side);color:var(--sideText);padding:18px 14px max(16px,env(safe-area-inset-bottom));padding-top:max(18px,env(safe-area-inset-top));display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08)}
+.brand{padding:2px 4px 15px;border-bottom:1px solid rgba(255,255,255,.12)}
+.kicker{font-size:11px;letter-spacing:.14em;opacity:.62;font-weight:800}
+.brand h1{font-size:25px;line-height:1.1;margin:7px 0 8px;letter-spacing:-.04em}
+.brand p{font-size:13px;line-height:1.55;opacity:.72;margin:0 0 12px}
+.pick{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;background:var(--accent);color:white;border-radius:12px;font-weight:750;border:0;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.pick:active{transform:translateY(1px)}
+#fileInput{display:none}
+.tool-link{display:block;text-align:center;color:inherit;opacity:.65;text-decoration:none;font-size:12px;margin-top:9px}
+.toolbar-side{padding:12px 2px 8px}
+#globalSearch{width:100%;border:1px solid rgba(255,255,255,.14);background:var(--side2);color:var(--sideText);border-radius:10px;padding:10px 11px;outline:none}
+#globalSearch::placeholder{color:rgba(255,255,255,.46)}
+.sorts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.sorts button{border:1px solid rgba(255,255,255,.13);background:var(--side2);color:var(--sideText);padding:8px 6px;border-radius:9px;font-size:13px}
+.sorts button.active{background:var(--accent);border-color:var(--accent)}
+.summary{font-size:12px;opacity:.64;margin-top:9px;min-height:18px}
+.recent{display:none;border-top:1px solid rgba(255,255,255,.1);padding-top:9px;margin-top:4px}
+.recent.show{display:block}
+.recent-title{font-size:12px;opacity:.6;margin:0 7px 5px}
+.recent-item,.conv{padding:9px 9px;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;cursor:pointer}
+.recent-item{opacity:.72}
+.recent-item:hover,.conv:hover{background:var(--side2)}
+.conv.active{background:var(--accent);color:#fff}
+.list{flex:1;overflow:auto;padding-top:6px;overscroll-behavior:contain}
+.empty-list{opacity:.58;font-size:13px;line-height:1.6;text-align:center;padding:24px 12px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel)}
+.header{min-height:62px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;background:var(--panel);box-shadow:0 2px 10px rgba(0,0,0,.03);z-index:5}
+.iconbtn,.textbtn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;min-height:40px;padding:8px 10px}
+.iconbtn{min-width:40px}
+#backBtn{display:none}
+.head-title{font-weight:750;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+.search-current{display:none;align-items:center;gap:6px;min-width:250px}
+.search-current.show{display:flex}
+#currentSearch{min-width:0;width:180px;max-width:24vw;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:8px 9px;outline:none}
+#matchStatus{font-size:12px;color:var(--muted);min-width:38px;text-align:center}
+.chat{flex:1;overflow:auto;padding:22px 20px max(24px,env(safe-area-inset-bottom));scroll-behavior:smooth;overscroll-behavior:contain}
+.welcome{max-width:580px;margin:11vh auto 0;text-align:center;color:var(--muted);line-height:1.7;padding:18px}
+.welcome .mark{font-size:36px}
+.welcome h2{color:var(--ink);font-size:30px;margin:7px 0 10px;letter-spacing:-.04em}
+.privacy{display:inline-block;background:var(--soft);color:var(--accent2);border:1px solid var(--line);padding:7px 11px;border-radius:999px;font-size:13px}
+.message{max-width:920px;margin:0 auto 22px;position:relative;display:flex;flex-direction:column}
+.message.user{align-items:flex-end}.message.assistant{align-items:flex-start}
+.meta{font-size:11px;color:var(--muted);margin:0 7px 5px}
+.bubble{max-width:min(92%,820px);padding:13px 16px;border-radius:16px;background:var(--bubbleA);box-shadow:0 1px 2px rgba(0,0,0,.04);line-height:1.68;overflow-wrap:anywhere}
+.user .bubble{background:var(--bubbleU)}
+.bubble p:first-child{margin-top:0}.bubble p:last-child{margin-bottom:0}
+.bubble pre{background:var(--bg);padding:12px;border-radius:10px;overflow:auto;white-space:pre-wrap}
+.bubble code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.copymsg{border:0;background:none;color:var(--muted);font-size:12px;padding:5px 8px}
+.message.user .copymsg{align-self:flex-end}.message.assistant .copymsg{align-self:flex-start}
+.message.hit .bubble{outline:2px solid var(--accent);outline-offset:2px}
+.loading{position:absolute;inset:0;background:rgba(20,24,21,.52);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;color:#fff;z-index:30;text-align:center;padding:24px}
+.loading.show{display:flex}
+.loading-card{background:rgba(25,31,27,.9);border-radius:16px;padding:18px 22px;max-width:300px}
+.spinner{width:34px;height:34px;border:3px solid rgba(255,255,255,.28);border-top-color:#fff;border-radius:50%;margin:0 auto 10px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.map{display:none;position:fixed;right:18px;top:82px;width:min(420px,calc(100vw - 36px));max-height:calc(100dvh - 105px);background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);z-index:40;overflow:hidden}
+.map.show{display:flex;flex-direction:column}
+.map-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.map-filters{display:flex;gap:6px;padding:9px 10px;flex-wrap:wrap}
+.map-filters button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 9px;font-size:12px}
+.map-filters button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.map-list{overflow:auto;padding:8px}
+.map-item{width:94%;display:block;text-align:left;border:1px solid var(--line);background:var(--bubbleA);color:var(--ink);padding:8px 10px;border-radius:10px;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-item.user{margin-left:auto;background:var(--bubbleU)}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}
+.modal-card{width:min(720px,100%);height:min(78dvh,760px);background:var(--panel);border-radius:18px;padding:16px;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.modal-card h3{margin:0 0 10px}
+#exportText{flex:1;width:100%;resize:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px}
+.modal-actions{display:flex;gap:8px;margin-top:10px}.modal-actions button{flex:1}
+@media(max-width:767px){
+ .sidebar,.main{position:absolute;inset:0;width:100%;height:100%;transition:transform .25s ease}
+ .sidebar{transform:translateX(0);z-index:2;flex-basis:auto}
+ .main{transform:translateX(100%);z-index:3}
+ body.show-chat .sidebar{transform:translateX(-100%)} body.show-chat .main{transform:translateX(0)}
+ #backBtn{display:block}
+ .header{flex-wrap:wrap;gap:6px;padding-left:9px;padding-right:9px}
+ .head-title{font-size:14px}
+ .header .desktop-label{display:none}
+ .search-current{order:10;width:100%;min-width:0}
+ #currentSearch{flex:1;width:auto;max-width:none}
+ .chat{padding:13px 9px max(18px,env(safe-area-inset-bottom))}
+ .bubble{max-width:96%;padding:12px 13px}
+ .map{top:72px;right:9px;left:9px;width:auto;max-height:calc(100dvh - 86px)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">
+    <div class="kicker">LOCAL CHAT ARCHIVE</div>
+    <h1>狐熊日记</h1>
+    <p>从本地打开 ChatGPT 导出记录。聊天文件只在当前浏览器里读取，不上传。</p>
+    <label class="pick" for="fileInput">打开聊天记录</label>
+    <input id="fileInput" type="file" accept=".json,application/json" multiple>
+    <a class="tool-link" href="../">JSON 合并器 ↗</a>
+  </div>
+  <div class="toolbar-side">
+    <input id="globalSearch" type="search" placeholder="搜索所有聊天记录…">
+    <div class="sorts"><button id="sortTime" class="active">按时间</button><button id="sortTitle">按标题</button></div>
+    <div class="summary" id="summary">尚未载入聊天记录</div>
+  </div>
+  <section id="recent" class="recent"><div class="recent-title">最近打开</div><div id="recentList"></div></section>
+  <div id="convList" class="list"><div class="empty-list">选择一个或多个 conversations JSON 文件后，聊天列表会出现在这里。</div></div>
+</aside>
+
+<main class="main">
+  <header class="header">
+    <button id="backBtn" class="iconbtn" title="返回列表">‹</button>
+    <div id="headTitle" class="head-title">狐熊日记</div>
+    <button id="exportBtn" class="textbtn" hidden><span class="desktop-label">导出</span> TXT</button>
+    <button id="mapBtn" class="textbtn" hidden>索引</button>
+    <button id="topBtn" class="iconbtn" hidden title="顶部">↑</button>
+    <button id="bottomBtn" class="iconbtn" hidden title="底部">↓</button>
+    <button id="themeBtn" class="iconbtn" title="切换主题">☀︎</button>
+    <div id="searchCurrent" class="search-current">
+      <input id="currentSearch" type="search" placeholder="搜当前对话…">
+      <button id="prevBtn" class="iconbtn">‹</button><span id="matchStatus"></span><button id="nextBtn" class="iconbtn">›</button>
+    </div>
+  </header>
+  <section id="chat" class="chat">
+    <div class="welcome"><div class="mark">🦊🐻</div><h2>狐熊日记</h2><p>从左侧选择 <code>conversations-000.json</code>、<code>001</code>、<code>002</code>… 即可阅读。多个分卷可以直接一起选，不需要先合并。</p><span class="privacy">🔒 只在浏览器本地读取</span></div>
+  </section>
+</main>
+</div>
+
+<div id="loading" class="loading"><div class="loading-card"><div class="spinner"></div><div id="loadingText">正在读取…</div></div></div>
+
+<aside id="mapPanel" class="map">
+  <div class="map-head"><strong>对话索引</strong><button id="closeMap" class="iconbtn">×</button></div>
+  <div class="map-filters"><button class="active" data-filter="all">全部</button><button data-filter="user">只看我</button><button data-filter="assistant">只看 ChatGPT</button><button data-filter="long">长消息</button></div>
+  <div id="mapList" class="map-list"></div>
+</aside>
+
+<div id="exportModal" class="modal"><div class="modal-card"><h3>导出当前对话</h3><textarea id="exportText" readonly></textarea><div class="modal-actions"><button id="copyExport" class="textbtn">复制</button><button id="closeExport" class="textbtn">关闭</button></div></div></div>
+
+<script>
+(function(){
+var E=function(id){return document.getElementById(id)};
+var els={file:E('fileInput'),search:E('globalSearch'),list:E('convList'),summary:E('summary'),recent:E('recent'),recentList:E('recentList'),chat:E('chat'),head:E('headTitle'),exportBtn:E('exportBtn'),mapBtn:E('mapBtn'),top:E('topBtn'),bottom:E('bottomBtn'),theme:E('themeBtn'),back:E('backBtn'),searchWrap:E('searchCurrent'),currentSearch:E('currentSearch'),prev:E('prevBtn'),next:E('nextBtn'),match:E('matchStatus'),loading:E('loading'),loadingText:E('loadingText'),map:E('mapPanel'),mapList:E('mapList'),closeMap:E('closeMap'),modal:E('exportModal'),exportText:E('exportText'),copyExport:E('copyExport'),closeExport:E('closeExport'),sortTime:E('sortTime'),sortTitle:E('sortTitle')};
+var state={all:[],filtered:[],current:null,sort:'time',query:'',messages:[],hits:[],hitIndex:-1,mapFilter:'all'};
+var RECENT='fox-bear-diary-recent-v1',THEME='fox-bear-diary-theme-v1';
+var themes=['light','dark','sepia','sage'];
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function showLoading(t){els.loadingText.textContent=t||'正在读取…';els.loading.classList.add('show')}
+function hideLoading(){els.loading.classList.remove('show')}
+function debounce(fn,ms){var t;return function(){var a=arguments;clearTimeout(t);t=setTimeout(function(){fn.apply(null,a)},ms)}}
+function time(ts){if(!ts)return '未知时间';try{return new Date(Number(ts)*1000).toLocaleString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return '未知时间'}}
+function textOf(m){var c=m&&m.content;if(!c)return '';if(Array.isArray(c.parts))return c.parts.map(function(p){if(typeof p==='string')return p;if(p&&typeof p.text==='string')return p.text;if(p&&typeof p.content==='string')return p.content;return ''}).join('\n');if(typeof c.text==='string')return c.text;if(typeof c.parts==='string')return c.parts;if(typeof c==='string')return c;return ''}
+function displayable(m){var r=m&&m.author&&m.author.role;return (r==='user'||r==='assistant')&&textOf(m).trim()}
+function messagesOf(c){var map=c&&c.mapping||{},ids=[],seen=new Set(),id=c&&c.current_node;while(id&&map[id]&&!seen.has(id)){seen.add(id);ids.push(id);id=map[id].parent}if(ids.length){ids.reverse();return ids.map(function(k){return map[k]&&map[k].message}).filter(displayable)}return Object.values(map).map(function(n){return n&&n.message}).filter(displayable).sort(function(a,b){return (a.create_time||0)-(b.create_time||0)})}
+function titleOf(c){if(c&&c.title&&c.title!=='New chat')return c.title;var m=messagesOf(c).find(function(x){return x.author.role==='user'}),t=textOf(m).trim();return t?(t.slice(0,52)+(t.length>52?'…':'')):'未命名对话'}
+function valid(c){return c&&typeof c==='object'&&c.mapping&&typeof c.mapping==='object'}
+function convTime(c){return c.update_time||c.create_time||0}
+function renderMarkdown(t){try{if(window.marked){var h=marked.parse(t||'');return window.DOMPurify?DOMPurify.sanitize(h,{USE_PROFILES:{html:true}}):h}}catch(e){}return '<p>'+esc(t).replace(/\n/g,'<br>')+'</p>'}
+function setTheme(k){document.body.dataset.theme=k==='light'?'':k;localStorage.setItem(THEME,k);els.theme.textContent={light:'☀︎',dark:'☾',sepia:'📖',sage:'🌿'}[k]||'☀︎';var meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=k==='dark'?'#171a18':k==='sage'?'#edf3ea':k==='sepia'?'#f1eadc':'#f2eee7'}
+function cycleTheme(){var cur=localStorage.getItem(THEME)||'light',i=themes.indexOf(cur);setTheme(themes[(i+1)%themes.length])}
+function recentItems(){try{return JSON.parse(localStorage.getItem(RECENT)||'[]')}catch(e){return []}}
+function addRecent(c){var arr=recentItems().filter(function(x){return x.id!==c.id});arr.unshift({id:c.id,title:titleOf(c),at:Date.now()});localStorage.setItem(RECENT,JSON.stringify(arr.slice(0,8)));renderRecent()}
+function renderRecent(){var ids=new Set(state.all.map(function(c){return c.id})),arr=recentItems().filter(function(x){return ids.has(x.id)}).slice(0,5);els.recentList.innerHTML='';els.recent.classList.toggle('show',!!arr.length);arr.forEach(function(x){var d=document.createElement('div');d.className='recent-item';d.textContent=x.title;d.onclick=function(){openConversation(x.id)};els.recentList.appendChild(d)})}
+function matchesQuery(c,q){if(!q)return true;q=q.toLowerCase();if(titleOf(c).toLowerCase().includes(q))return true;return messagesOf(c).some(function(m){return textOf(m).toLowerCase().includes(q)})}
+function filterSort(){var q=state.query.trim().toLowerCase();state.filtered=state.all.filter(function(c){return matchesQuery(c,q)});state.filtered.sort(state.sort==='time'?function(a,b){return convTime(b)-convTime(a)}:function(a,b){return titleOf(a).localeCompare(titleOf(b),'zh-Hant')});renderList()}
+function renderList(){els.list.innerHTML='';if(!state.filtered.length){els.list.innerHTML='<div class="empty-list">'+(state.query?'没有找到匹配的对话。':'没有可显示的对话。')+'</div>';return}var frag=document.createDocumentFragment();state.filtered.forEach(function(c){var d=document.createElement('div');d.className='conv'+(state.current&&state.current.id===c.id?' active':'');d.textContent=titleOf(c);d.title=titleOf(c);d.onclick=function(){openConversation(c.id)};frag.appendChild(d)});els.list.appendChild(frag)}
+function showTools(on){[els.exportBtn,els.mapBtn,els.top,els.bottom].forEach(function(b){b.hidden=!on});els.searchWrap.classList.toggle('show',!!on)}
+async function openConversation(id){var c=state.all.find(function(x){return x.id===id});if(!c)return;state.current=c;state.messages=messagesOf(c);state.hits=[];state.hitIndex=-1;els.currentSearch.value='';els.match.textContent='';els.head.textContent=titleOf(c);showTools(true);closeMap();renderList();showLoading('正在打开对话…');els.chat.innerHTML='';for(var i=0;i<state.messages.length;i+=40){var frag=document.createDocumentFragment();state.messages.slice(i,i+40).forEach(function(m,offset){var idx=i+offset,t=textOf(m),role=m.author.role,wrap=document.createElement('article');wrap.className='message '+role;wrap.id='msg-'+idx;var meta=document.createElement('div');meta.className='meta';meta.textContent=(role==='user'?'我':'ChatGPT')+' · '+time(m.create_time);var bubble=document.createElement('div');bubble.className='bubble';bubble.innerHTML=renderMarkdown(t);var cp=document.createElement('button');cp.className='copymsg';cp.textContent='复制';cp.onclick=function(){navigator.clipboard.writeText(t).then(function(){cp.textContent='已复制';setTimeout(function(){cp.textContent='复制'},1200)}).catch(function(){})};wrap.append(meta,bubble,cp);frag.appendChild(wrap)});els.chat.appendChild(frag);await new Promise(function(r){requestAnimationFrame(r)})}hideLoading();els.chat.scrollTop=0;addRecent(c);buildMap();if(innerWidth<=767)document.body.classList.add('show-chat')}
+async function loadFiles(files){files=Array.from(files||[]);if(!files.length)return;showLoading('正在读取 '+files.length+' 个 JSON 文件…');var map=new Map(),bad=[];try{for(var i=0;i<files.length;i++){els.loadingText.textContent='正在读取 '+(i+1)+' / '+files.length+'：'+files[i].name;try{var raw=await files[i].text(),parsed=JSON.parse(raw);raw=null;if(!Array.isArray(parsed)){bad.push(files[i].name+'：顶层不是数组');continue}parsed.filter(valid).forEach(function(c){var id=c.id||c.conversation_id;if(!id)return;var old=map.get(id);if(!old||convTime(c)>=convTime(old))map.set(id,c)})}catch(e){bad.push(files[i].name+'：无法解析')}}state.all=Array.from(map.values());state.current=null;state.query='';els.search.value='';state.sort='time';els.sortTime.classList.add('active');els.sortTitle.classList.remove('active');els.summary.textContent='已载入 '+files.length+' 个文件 · '+state.all.length+' 条对话'+(bad.length?' · '+bad.length+' 个文件跳过':'');filterSort();renderRecent();showTools(false);els.head.textContent='狐熊日记';els.chat.innerHTML='<div class="welcome"><div class="mark">📚</div><h2>已载入 '+state.all.length+' 条对话</h2><p>从左侧选择一个标题开始阅读。</p><span class="privacy">🔒 文件仍然只在本机</span></div>';document.body.classList.remove('show-chat')}finally{hideLoading();els.file.value=''}}
+function applyCurrentSearch(){document.querySelectorAll('.message.hit').forEach(function(n){n.classList.remove('hit')});var q=els.currentSearch.value.trim().toLowerCase();state.hits=[];state.hitIndex=-1;if(!q){els.match.textContent='';return}state.messages.forEach(function(m,i){if(textOf(m).toLowerCase().includes(q))state.hits.push(i)});if(state.hits.length){state.hitIndex=0;focusHit()}else els.match.textContent='0 / 0'}
+function focusHit(){if(!state.hits.length)return;document.querySelectorAll('.message.hit').forEach(function(n){n.classList.remove('hit')});var idx=state.hits[state.hitIndex],el=E('msg-'+idx);if(el){el.classList.add('hit');el.scrollIntoView({behavior:'smooth',block:'center'})}els.match.textContent=(state.hitIndex+1)+' / '+state.hits.length}
+function moveHit(dir){if(!state.hits.length)return;state.hitIndex=(state.hitIndex+dir+state.hits.length)%state.hits.length;focusHit()}
+function buildMap(){els.mapList.innerHTML='';var f=state.mapFilter,entries=state.messages.map(function(m,i){return {m:m,i:i,t:textOf(m)}}).filter(function(x){var r=x.m.author.role;if(f==='user')return r==='user';if(f==='assistant')return r==='assistant';if(f==='long')return x.t.length>=500;return true});entries.forEach(function(x){var b=document.createElement('button');b.className='map-item '+x.m.author.role;b.textContent=(x.i+1)+'. '+(x.m.author.role==='user'?'我':'ChatGPT')+' · '+x.t.replace(/\s+/g,' ').slice(0,70);b.onclick=function(){var el=E('msg-'+x.i);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});if(innerWidth<=767)closeMap()};els.mapList.appendChild(b)})}
+function closeMap(){els.map.classList.remove('show')}
+function exportCurrent(){if(!state.current)return;var out='对话标题：'+titleOf(state.current)+'\n\n';state.messages.forEach(function(m){out+=(m.author.role==='user'?'我':'ChatGPT')+'（'+time(m.create_time)+'）\\n'+textOf(m)+'\\n\\n'});els.exportText.value=out;els.modal.classList.add('show')}
+els.file.onchange=function(e){loadFiles(e.target.files)};
+els.search.oninput=debounce(function(){state.query=els.search.value;filterSort()},420);
+els.sortTime.onclick=function(){state.sort='time';els.sortTime.classList.add('active');els.sortTitle.classList.remove('active');filterSort()};
+els.sortTitle.onclick=function(){state.sort='title';els.sortTitle.classList.add('active');els.sortTime.classList.remove('active');filterSort()};
+els.back.onclick=function(){document.body.classList.remove('show-chat')};
+els.theme.onclick=cycleTheme;
+els.top.onclick=function(){els.chat.scrollTo({top:0,behavior:'smooth'})};
+els.bottom.onclick=function(){els.chat.scrollTo({top:els.chat.scrollHeight,behavior:'smooth'})};
+els.currentSearch.oninput=debounce(applyCurrentSearch,180);els.prev.onclick=function(){moveHit(-1)};els.next.onclick=function(){moveHit(1)};
+els.mapBtn.onclick=function(){els.map.classList.toggle('show')};els.closeMap.onclick=closeMap;
+document.querySelectorAll('.map-filters button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.map-filters button').forEach(function(x){x.classList.remove('active')});b.classList.add('active');state.mapFilter=b.dataset.filter;buildMap()}});
+els.exportBtn.onclick=exportCurrent;els.closeExport.onclick=function(){els.modal.classList.remove('show')};els.modal.onclick=function(e){if(e.target===els.modal)els.modal.classList.remove('show')};
+els.copyExport.onclick=function(){navigator.clipboard.writeText(els.exportText.value).then(function(){els.copyExport.textContent='已复制';setTimeout(function(){els.copyExport.textContent='复制'},1200)}).catch(function(){})};
+setTheme(localStorage.getItem(THEME)||'light');filterSort();renderRecent();
+})();
+</script>
+</body>
+</html>
