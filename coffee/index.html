@@ -61,8 +61,6 @@
     }
     .file-button:active { transform: scale(.98); }
     #fileInput { display: none; }
-    .tools-link { color: var(--muted); text-decoration: none; font: 700 11px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .04em; }
-    .tools-link:active { opacity: .6; }
 
     .masthead { padding: 3px 2px 22px; }
     .masthead h1 {
@@ -248,10 +246,7 @@
     <div class="active-timer" id="activeTimer" hidden></div>
     <header class="topbar">
       <div class="brand-mark" aria-hidden="true">Y</div>
-      <div style="display:flex;align-items:center;gap:12px">
-        <a class="tools-link" href="../">JSON 合并器</a>
-        <label class="file-button" for="fileInput">选择豆单</label>
-      </div>
+      <label class="file-button" for="fileInput">选择豆单</label>
       <input id="fileInput" type="file" accept="application/json,.json" />
     </header>
 
@@ -322,7 +317,7 @@
       const incoming = validateBatch(input);
       if (brewTimer && brewTimer.phase !== 'done' && !window.confirm('导入豆单会结束当前计时，继续吗？')) return;
       brewTimer = null;
-      clearInterval(timerInterval);
+      stopTimerInterval();
       data = incoming;
       selectedBeanId = data.beans[0]?.id || null;
       if (persist) localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -475,6 +470,14 @@
       'ea-americano':[60,'开始慢压']
     };
     let brewTimer = null, timerInterval = null, soundEnabled = true, audioContext = null;
+    function stopTimerInterval() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    function startTimerInterval() {
+      stopTimerInterval();
+      timerInterval = setInterval(tickTimer, 100);
+    }
     const formatTime = seconds => {
       seconds = Math.max(0, Math.ceil(seconds));
       return String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
@@ -528,7 +531,7 @@
         const id = widget.dataset.timerId;
         widget.querySelector('.timer-start').addEventListener('click', () => controlTimer(id));
         widget.querySelector('.timer-reset').addEventListener('click', () => {
-          if (brewTimer?.id === id) {brewTimer = null;clearInterval(timerInterval);}
+          if (brewTimer?.id === id) {brewTimer = null;stopTimerInterval();}
           updateTimerUI();
         });
         widget.querySelector('.timer-sound-toggle').addEventListener('change', event => {
@@ -554,30 +557,48 @@
     function controlTimer(id) {
       const recipe = allRecipes().find(r => r.id === id), plan = recipe && timerPlan(recipe);
       if (!plan) return;
+
+      // Start a new timer.
       if (brewTimer?.id !== id || brewTimer.phase === 'done') {
         if (brewTimer && brewTimer.phase !== 'done' && !window.confirm('另一杯正在计时。结束它并开始这一杯？')) return;
         const ctx = unlockAudio();
-        brewTimer = {id, name:recipe.name, seconds:plan[0], action:plan[1], phase:'prepare',
-          deadline:Date.now()+5000, paused:false, remaining:5000, late:false,
-          events:(recipe.timer?.events || []).filter(e=>Number.isFinite(e.seconds) && e.seconds>0 && e.seconds<plan[0]).slice().sort((a,b)=>a.seconds-b.seconds),
-          nextEvent:0, currentAction:recipe.timer?.startAction || '开始注水'};
-        clearInterval(timerInterval);
-        timerInterval = setInterval(tickTimer,100);
+        brewTimer = {
+          id, name: recipe.name, seconds: plan[0], action: plan[1],
+          phase: 'prepare', deadline: Date.now() + 5000,
+          paused: false, remaining: 5000, late: false,
+          events: (recipe.timer?.events || [])
+            .filter(e => Number.isFinite(e.seconds) && e.seconds > 0 && e.seconds < plan[0])
+            .slice().sort((a,b) => a.seconds - b.seconds),
+          nextEvent: 0,
+          currentAction: recipe.timer?.startAction || '开始注水'
+        };
+        startTimerInterval();
         if (ctx?.state === 'running') playCue('prepare');
-        else if (ctx) ctx.resume().then(() => {if(brewTimer?.id===id && brewTimer.phase==='prepare') playCue('prepare');}).catch(()=>{});
-      } else if (brewTimer.paused) {
-        unlockAudio();
-        brewTimer.deadline = Date.now() + brewTimer.remaining;
-        brewTimer.paused = false;
-      } else {
-        // Resolve a boundary before pausing, so a zero-second phase cannot get stuck.
-        tickTimer();
-        if (brewTimer.phase !== 'done') {
-          brewTimer.remaining = Math.max(0,brewTimer.deadline-Date.now());
-          brewTimer.paused = true;
-        }
+        else if (ctx) ctx.resume().then(() => {
+          if (brewTimer?.id === id && brewTimer.phase === 'prepare' && !brewTimer.paused) playCue('prepare');
+        }).catch(() => {});
+        updateTimerUI();
+        return;
       }
-      updateTimerUI();
+
+      // Resume: rebuild the deadline from the frozen remaining milliseconds.
+      if (brewTimer.paused) {
+        unlockAudio();
+        brewTimer.deadline = Date.now() + Math.max(0, brewTimer.remaining);
+        brewTimer.paused = false;
+        startTimerInterval();
+        updateTimerUI();
+        return;
+      }
+
+      // Pause: first resolve any phase boundary, then freeze time and stop the ticker.
+      tickTimer();
+      if (brewTimer && brewTimer.phase !== 'done') {
+        brewTimer.remaining = Math.max(0, brewTimer.deadline - Date.now());
+        brewTimer.paused = true;
+        stopTimerInterval();
+        updateTimerUI();
+      }
     }
     function tickTimer() {
       const t = brewTimer;
@@ -601,7 +622,7 @@
         t.phase = 'done'; t.remaining = 0;
         if (now-t.deadline < 1500 && !document.hidden) playCue('end');
         else t.late = true;
-        clearInterval(timerInterval);
+        stopTimerInterval();
       }
       updateTimerUI();
     }
