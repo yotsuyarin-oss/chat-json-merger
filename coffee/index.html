@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4efed" />
+  <title>여우 Coffee Shelf</title>
+  <style>
+    :root {
+      --paper: #f4efed;
+      --paper-2: #fffaf7;
+      --ink: #383336;
+      --muted: #7d7372;
+      --line: rgba(88, 67, 70, .14);
+      --coffee: #846b78;
+      --coffee-soft: #a1848c;
+      --mist: #c59d94;
+      --berry: #ae617b;
+      --panama: #82947d;
+      --shadow: 0 20px 55px rgba(91, 67, 72, .12);
+      --radius: 26px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 88% 6%, rgba(231, 174, 157, .24), transparent 25rem),
+        radial-gradient(circle at 2% 36%, rgba(181, 116, 143, .11), transparent 30rem),
+        var(--paper);
+      font-family: ui-serif, "Songti SC", "Noto Serif CJK SC", "Hiragino Mincho ProN", Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app { width: min(100%, 780px); margin: 0 auto; padding: 22px 18px 80px; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 2px 24px;
+    }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: grid; place-items: center;
+      color: var(--paper-2); background: var(--coffee);
+      font: 600 13px/1 ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: .03em;
+    }
+    .file-button {
+      border: 1px solid var(--line); background: rgba(255,255,255,.36);
+      border-radius: 999px; padding: 9px 13px; cursor: pointer;
+      font: 600 12px/1 ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: .03em;
+    }
+    .file-button:active { transform: scale(.98); }
+    #fileInput { display: none; }
+    .tools-link { color: var(--muted); text-decoration: none; font: 700 11px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .04em; }
+    .tools-link:active { opacity: .6; }
+
+    .masthead { padding: 3px 2px 22px; }
+    .masthead h1 {
+      margin: 0; max-width: 620px;
+      font-weight: 500; font-size: clamp(38px, 10vw, 58px); line-height: 1.06;
+      letter-spacing: -.025em;
+    }
+    .pick-card {
+      width: 100%; min-height: 132px;
+      position: relative; overflow: hidden;
+      border: 1px solid rgba(101, 76, 81, .11);
+      border-radius: 28px;
+      padding: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 22px;
+      text-align: left; cursor: pointer;
+      background: linear-gradient(145deg, rgba(255,252,249,.88), rgba(244,226,222,.72));
+      box-shadow: var(--shadow);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .pick-card::after {
+      content: ""; position: absolute; width: 220px; height: 220px;
+      right: -112px; top: -112px; border-radius: 50%;
+      border: 38px solid rgba(193, 132, 142, .13);
+    }
+    .pick-card:active { transform: scale(.992); box-shadow: 0 14px 36px rgba(91, 67, 72, .11); }
+    .pick-copy { position: relative; z-index: 1; display: block; }
+    .pick-title { display: block; font-size: clamp(25px, 7vw, 34px); font-weight: 500; line-height: 1.12; }
+    .pick-hint { display: block; margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .pick-arrow {
+      position: relative; z-index: 1; flex: 0 0 auto;
+      width: 42px; height: 42px; border-radius: 50%;
+      display: grid; place-items: center;
+      color: var(--paper-2); background: var(--coffee);
+      font: 500 21px/1 ui-sans-serif, system-ui, sans-serif;
+    }
+    .eyebrow {
+      display: block; margin: 0 0 10px; color: var(--coffee-soft);
+      font: 700 11px/1.2 ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: .16em; text-transform: uppercase;
+    }
+    .primary, .secondary {
+      border-radius: 999px; padding: 13px 18px; cursor: pointer;
+      font: 700 13px/1 ui-sans-serif, system-ui, sans-serif;
+      transition: transform .16s ease, box-shadow .16s ease;
+    }
+    .primary { border: 0; color: #f8fbfb; background: var(--coffee); box-shadow: 0 9px 24px rgba(67, 93, 103, .20); }
+    .secondary { border: 1px solid var(--line); background: transparent; }
+    .primary:active, .secondary:active { transform: translateY(1px) scale(.99); }
+    .section { margin-top: 34px; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    .section-title { margin: 0; font-size: 22px; font-weight: 500; }
+    .section-kicker { margin: 0 0 5px; color: var(--muted); font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+    .section-count { color: var(--muted); font: 600 12px/1 ui-sans-serif, system-ui, sans-serif; }
+
+    .bean-tabs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; }
+    .bean-tab {
+      text-align: left; border: 1px solid var(--line); border-radius: 20px;
+      padding: 16px; background: rgba(255,255,255,.34); cursor: pointer;
+      transition: .2s ease;
+    }
+    .bean-tab.active { color: #f8fbfb; background: var(--coffee); border-color: transparent; box-shadow: 0 13px 30px rgba(67, 93, 103, .18); }
+    .bean-tab .mini { display: block; opacity: .66; font: 600 10px/1.2 ui-sans-serif, system-ui, sans-serif; letter-spacing: .08em; margin-bottom: 8px; }
+    .bean-tab strong { display: block; font-size: 17px; font-weight: 500; line-height: 1.22; }
+    .bean-tab .flavor-line { display: block; margin-top: 7px; opacity: .76; font-size: 11px; line-height: 1.45; }
+
+    .bean-profile {
+      margin-top: 12px; padding: 24px 22px;
+      border: 1px solid var(--line); border-radius: var(--radius);
+      background: rgba(255,255,255,.40);
+    }
+    .bean-profile-top { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; }
+    .bean-profile h3 { margin: 0; font-size: 25px; font-weight: 500; }
+    .origin { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .roast { min-width: 80px; text-align: right; color: var(--muted); font: 700 11px/1.3 ui-sans-serif, system-ui, sans-serif; }
+    .roast-dots { display: flex; justify-content: flex-end; gap: 5px; margin-top: 8px; }
+    .roast-dots i { width: 8px; height: 8px; border: 1px solid var(--coffee-soft); border-radius: 50%; }
+    .roast-dots i.on { background: var(--coffee-soft); }
+    .character { margin: 18px 0 0; font-size: 14px; line-height: 1.72; }
+    .best { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .best-label { color: var(--muted); font: 700 10px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+    .best-actions { margin-top: 11px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .best-button { border: 1px solid var(--line); border-radius: 999px; padding: 9px 12px; background: rgba(255,255,255,.42); color: var(--coffee); cursor: pointer; font: 700 12px/1 ui-sans-serif, system-ui, sans-serif; }
+    .best-button::after { content: " ↗"; color: var(--berry); }
+    .best-button.active { color: #f8fbfb; background: var(--coffee); border-color: var(--coffee); }
+    .best-button.active::after { color: #f8fbfb; }
+    .bean-recipe-inline { margin-top: 13px; }
+
+    .filters { display: flex; gap: 8px; overflow-x: auto; padding: 1px 1px 8px; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter {
+      flex: 0 0 auto; border: 1px solid var(--line); border-radius: 999px;
+      padding: 9px 13px; background: rgba(255,255,255,.28); cursor: pointer;
+      color: var(--muted); font: 700 12px/1 ui-sans-serif, system-ui, sans-serif;
+    }
+    .filter.active { background: var(--ink); color: var(--paper-2); border-color: var(--ink); }
+    .recipes { display: grid; gap: 12px; }
+    .recipe-card {
+      border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+      background: rgba(255,255,255,.42);
+    }
+    .recipe-button {
+      width: 100%; border: 0; padding: 20px; background: transparent; cursor: pointer;
+      display: grid; grid-template-columns: 1fr auto; gap: 14px; text-align: left;
+    }
+    .recipe-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .recipe-title { font-size: 18px; font-weight: 500; }
+    .status { border-radius: 999px; padding: 5px 8px; font: 700 10px/1 ui-sans-serif, system-ui, sans-serif; }
+    .status.verified { color: #4e684c; background: #e5ecdf; }
+    .status.trial { color: #866138; background: #f4e8d5; }
+    .status.common { color: #7d5f6b; background: #f1e4e7; }
+    .recipe-summary { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .chevron { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; transition: transform .2s ease; }
+    .recipe-card.open .chevron { transform: rotate(45deg); }
+    .recipe-body { display: none; padding: 0 20px 22px; }
+    .recipe-card.open .recipe-body { display: block; }
+    .spec-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 19px; }
+    .spec { min-height: 74px; padding: 12px; border-radius: 15px; background: rgba(141, 103, 114, .065); }
+    .spec span { display: block; color: var(--muted); font: 700 9px/1.2 ui-sans-serif, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+    .spec strong { display: block; margin-top: 7px; font-size: 13px; line-height: 1.45; font-weight: 500; }
+    .timeline { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+    .timeline li { position: relative; padding: 0 0 14px 34px; font-size: 13px; line-height: 1.65; }
+    .timeline li::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 1px; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; color: var(--paper-2); background: var(--coffee-soft); font: 700 10px/1 ui-sans-serif, system-ui, sans-serif; }
+    .recipe-foot { margin-top: 8px; padding: 15px; border-left: 3px solid var(--mist); background: rgba(169, 183, 184, .11); border-radius: 4px 14px 14px 4px; }
+    .recipe-foot p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .recipe-foot p + p { margin-top: 7px; }
+
+    .brew-timer { margin: 20px 0; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: #f3e8e7; }
+    .timer-caption { font: 600 12px/1.5 system-ui,sans-serif; color: var(--coffee); }
+    .timer-clock { margin: 6px 0; font: 500 48px/1.2 system-ui,sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+    .timer-message { min-height: 22px; font-size: 14px; }
+    .timer-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+    .timer-controls button { padding: 11px 13px; min-height: 42px; }
+    .timer-note { margin: 12px 0 0; color: var(--muted); font: 12px/1.65 system-ui,sans-serif; }
+    .timer-sound { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; font: 12px/1.5 system-ui,sans-serif; }
+    .timer-sound button { border: 0; background: transparent; color: var(--coffee); text-decoration: underline; cursor: pointer; padding: 8px 0; }
+    .active-timer { position: sticky; top: 8px; z-index: 10; margin: 12px 0; padding: 12px 16px; border-radius: 16px; background: var(--paper-2); border: 1px solid var(--line); box-shadow: var(--shadow); font: 600 12px/1.5 system-ui,sans-serif; }
+    .active-timer button { background: transparent; border: 0; text-decoration: underline; color: var(--coffee); cursor: pointer; padding: 6px; }
+    .common-recipes { display: grid; gap: 11px; }
+    .bean-specials { margin-top: 16px; }
+    .bean-specials-title { margin: 0 0 10px; color: var(--muted); font: 700 10px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+    .special-card { padding: 21px; border-radius: var(--radius); color: #fffaf7; background: linear-gradient(135deg, #a17482, #8d6f79 58%, #788b7a); box-shadow: var(--shadow); }
+    .special-label { font: 700 10px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; opacity: .65; }
+    .special-card h3 { margin: 10px 0 9px; font-size: 22px; font-weight: 500; }
+    .special-card p { margin: 0; font-size: 13px; line-height: 1.75; opacity: .86; }
+    .special-card .special-note { margin-top: 13px; padding-top: 13px; border-top: 1px solid rgba(255,255,255,.16); opacity: .65; font-size: 11px; }
+
+    .empty { display: none; text-align: center; padding: 52px 20px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); }
+
+    .picker {
+      position: fixed; inset: 0; z-index: 20; display: none; align-items: flex-start; justify-content: center;
+      background: rgba(37, 49, 54, .34); backdrop-filter: blur(9px);
+      padding: max(86px, calc(env(safe-area-inset-top) + 66px)) 18px 18px;
+    }
+    .picker.show { display: flex; }
+    .picker-card { width: min(100%, 560px); max-height: calc(100vh - 120px); overflow: auto; border-radius: 28px; padding: 24px; background: var(--paper-2); box-shadow: 0 30px 80px rgba(39,54,60,.28); animation: rise .25s ease both; }
+    @keyframes rise { from { transform: translateY(-12px); opacity: 0; } }
+    .picker-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .picker-head h2 { margin: 0; font-size: 24px; font-weight: 500; }
+    .close { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; cursor: pointer; }
+    .picker p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .result { display: none; margin-top: 16px; padding: 18px; border-radius: 18px; background: #f3e8e7; }
+    .result.show { display: block; }
+    .result .small { color: var(--muted); font: 700 10px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+    .result h3 { margin: 8px 0 4px; font-size: 21px; font-weight: 500; }
+    .result p { margin: 0; }
+    .result button { margin-top: 13px; width: 100%; }
+    .toast { position: fixed; left: 50%; bottom: 28px; z-index: 40; transform: translate(-50%, 15px); opacity: 0; pointer-events: none; padding: 11px 15px; border-radius: 999px; color: #fffaf2; background: rgba(41,36,31,.92); font: 600 12px/1 ui-sans-serif, system-ui, sans-serif; transition: .22s ease; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (min-width: 640px) {
+      .app { padding: 35px 26px 100px; }
+      .masthead { padding-top: 10px; padding-bottom: 27px; }
+      .pick-card { min-height: 148px; padding: 28px 32px; }
+      .bean-tabs { grid-template-columns: repeat(2, minmax(0, 240px)); }
+      .bean-profile { padding: 29px; }
+      .spec-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+      .picker { align-items: center; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="active-timer" id="activeTimer" hidden></div>
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">Y</div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <a class="tools-link" href="../">狐熊工具箱</a>
+        <label class="file-button" for="fileInput">选择豆单</label>
+      </div>
+      <input id="fileInput" type="file" accept="application/json,.json" />
+    </header>
+
+    <section class="masthead" aria-labelledby="appTitle">
+      <h1 id="appTitle">여우 Coffee Shelf</h1>
+    </section>
+
+    <button class="pick-card" id="pickButton">
+      <span class="pick-copy">
+        <span class="eyebrow">Today's pick</span>
+        <span class="pick-title">今天喝什么？</span>
+        <span class="pick-hint">随机掉落一杯</span>
+      </span>
+      <span class="pick-arrow" aria-hidden="true">→</span>
+    </button>
+
+    <div class="empty" id="emptyState">
+      <p>还没有载入豆单。</p>
+      <label class="primary" for="fileInput">选择 .coffee.json</label>
+    </div>
+
+    <div id="content" hidden>
+      <section class="section" id="beansSection">
+        <div class="section-head">
+          <div><p class="section-kicker">Current selection</p><h2 class="section-title">本期豆单</h2></div>
+          <span class="section-count" id="beanCount"></span>
+        </div>
+        <div class="bean-tabs" id="beanTabs"></div>
+        <article class="bean-profile" id="beanProfile"></article>
+      </section>
+
+      <section class="section" id="commonSection">
+        <div class="section-head">
+          <div><p class="section-kicker">Everyday basics</p><h2 class="section-title">常用配方</h2></div>
+        </div>
+        <div class="common-recipes" id="commonRecipes"></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="picker" id="picker" aria-hidden="true">
+    <div class="picker-card">
+      <div class="picker-head"><h2>今天喝什么？</h2><button class="close" id="closePicker" aria-label="关闭">×</button></div>
+      <div class="result" id="result"></div>
+      <button class="primary" id="drawButton" style="width:100%;margin-top:12px">再抽一次</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'yeou-coffee-shelf-batch-v1';
+    let data = null;
+    let selectedBeanId = null;
+
+    const $ = (selector) => document.querySelector(selector);
+    const escapeHtml = (value = '') => String(value).replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[char]));
+
+    function validateBatch(input) {
+      if (!input || typeof input !== 'object') throw new Error('豆单不是有效对象');
+      if (!input.batch || !Array.isArray(input.beans)) throw new Error('缺少 batch 或 beans');
+      input.beans.forEach(bean => {
+        if (!bean.id || !bean.name || !Array.isArray(bean.recipes)) throw new Error('豆子资料不完整');
+      });
+      return input;
+    }
+
+    function loadBatch(input, persist = true) {
+      const incoming = validateBatch(input);
+      if (brewTimer && brewTimer.phase !== 'done' && !window.confirm('导入豆单会结束当前计时，继续吗？')) return;
+      brewTimer = null;
+      clearInterval(timerInterval);
+      data = incoming;
+      selectedBeanId = data.beans[0]?.id || null;
+      if (persist) localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      render();
+    }
+
+    function render() {
+      const hasData = data && data.beans.length;
+      $('#content').hidden = !hasData;
+      $('#emptyState').style.display = hasData ? 'none' : 'block';
+      if (!hasData) return;
+
+      $('#beanCount').textContent = `${data.beans.length} beans`;
+
+      renderBeanTabs();
+      renderBeanProfile();
+      renderCommonRecipes();
+    }
+
+    function currentBean() { return data.beans.find(bean => bean.id === selectedBeanId) || data.beans[0]; }
+
+    function renderBeanTabs() {
+      $('#beanTabs').innerHTML = data.beans.map(bean => `
+        <button class="bean-tab ${bean.id === selectedBeanId ? 'active' : ''}" data-bean-id="${escapeHtml(bean.id)}">
+          <span class="mini">${escapeHtml(bean.brand || 'COFFEE')}${bean.category ? ` · ${escapeHtml(bean.category)}` : ''}</span>
+          <strong>${escapeHtml(bean.name)}</strong>
+          <span class="flavor-line">${escapeHtml((bean.tabNotes || bean.notes || []).join(' · '))}</span>
+        </button>`).join('');
+      document.querySelectorAll('.bean-tab').forEach(button => button.addEventListener('click', () => {
+        selectedBeanId = button.dataset.beanId;
+        renderBeanTabs(); renderBeanProfile();
+      }));
+    }
+
+    function renderBeanProfile() {
+      const bean = currentBean();
+      const level = Math.max(1, Math.min(5, Number(bean.roast?.level || 1)));
+      $('#beanProfile').innerHTML = `
+        <div class="bean-profile-top">
+          <div><h3>${escapeHtml(bean.displayName || bean.name)}</h3><p class="origin">${escapeHtml(bean.origin || '')}<br>${escapeHtml(bean.process || '')}</p></div>
+          <div class="roast">${escapeHtml(bean.roast?.label || '')}<div class="roast-dots">${[1,2,3,4,5].map(i => `<i class="${i <= level ? 'on' : ''}"></i>`).join('')}</div></div>
+        </div>
+        <p class="character">${escapeHtml(bean.character || '')}</p>
+        <div class="best">
+          <div class="best-label">Recommended recipes</div>
+          <div class="best-actions">${(bean.bestFor || []).map(item => `<button class="best-button" data-recipe-id="${escapeHtml(item.recipeId)}">${escapeHtml(item.label)}</button>`).join('')}</div>
+          <div class="bean-recipe-inline" id="beanRecipeInline"></div>
+        </div>
+        <div class="bean-specials" id="beanSpecials"></div>`;
+      document.querySelectorAll('.best-button').forEach(button => button.addEventListener('click', () => renderSelectedBeanRecipe(button.dataset.recipeId, true)));
+      renderBeanSpecials();
+    }
+
+    function recipeCardMarkup(recipe, open = false) {
+      return `
+        <article class="recipe-card ${open ? 'open' : ''}" id="recipe-${escapeHtml(recipe.id)}">
+          <button class="recipe-button" data-recipe-id="${escapeHtml(recipe.id)}">
+            <div><div class="recipe-title-row"><span class="recipe-title">${escapeHtml(recipe.name)}</span><span class="status ${escapeHtml(recipe.statusTone || 'trial')}">${escapeHtml(recipe.status || '')}</span></div><p class="recipe-summary">${escapeHtml(recipe.summary || '')}</p></div>
+            <span class="chevron">＋</span>
+          </button>
+          <div class="recipe-body">
+            <div class="spec-grid">
+              <div class="spec"><span>Grind</span><strong>${escapeHtml(recipe.grinder)}</strong></div>
+              <div class="spec"><span>Dose</span><strong>${escapeHtml(recipe.dose)}</strong></div>
+              <div class="spec"><span>Liquid</span><strong>${escapeHtml(recipe.liquid)}</strong></div>
+              <div class="spec"><span>Temperature</span><strong>${escapeHtml(recipe.waterTemperature)}</strong></div>
+            </div>
+            <p class="origin" style="margin-bottom:16px">${escapeHtml(recipe.gear)}</p>
+            ${timerMarkup(recipe)}
+            <ol class="timeline">${recipe.timeline.map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
+            <div class="recipe-foot"><p><strong>预期：</strong>${escapeHtml(recipe.expect || '')}</p><p><strong>下一步：</strong>${escapeHtml(recipe.adjust || '')}</p></div>
+          </div>
+        </article>`;
+    }
+
+    function bindRecipeToggles(scope = document) {
+      scope.querySelectorAll('.recipe-button').forEach(button => button.addEventListener('click', () => button.closest('.recipe-card').classList.toggle('open')));
+      bindTimers(scope);
+    }
+
+    function renderSelectedBeanRecipe(recipeId, shouldScroll = false) {
+      const bean = currentBean();
+      const recipe = bean.recipes.find(item => item.id === recipeId);
+      if (!recipe) return;
+      document.querySelectorAll('.best-button').forEach(button => button.classList.toggle('active', button.dataset.recipeId === recipeId));
+      const target = $('#beanRecipeInline');
+      target.innerHTML = recipeCardMarkup(recipe, true);
+      bindRecipeToggles(target);
+      if (shouldScroll) requestAnimationFrame(() => target.scrollIntoView({behavior:'smooth', block:'nearest'}));
+    }
+
+    function renderCommonRecipes() {
+      const recipes = data.commonRecipes || [];
+      $('#commonSection').style.display = recipes.length ? 'block' : 'none';
+      $('#commonRecipes').innerHTML = recipes.map(recipe => recipeCardMarkup(recipe)).join('');
+      bindRecipeToggles($('#commonRecipes'));
+    }
+
+    function renderBeanSpecials() {
+      const specials = (data.specials || []).filter(item => !item.beanId || item.beanId === selectedBeanId);
+      const target = $('#beanSpecials');
+      target.style.display = specials.length ? 'block' : 'none';
+      target.innerHTML = specials.length ? `<div class="bean-specials-title">Something fun · 有趣玩法</div>${specials.map(item => `<article class="special-card"><span class="special-label">${escapeHtml(item.label || 'Special')}</span><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.description)}</p><p class="special-note">${escapeHtml(item.note || '')}</p></article>`).join('')}` : '';
+    }
+
+    function openPicker() {
+      if (!data) return showToast('先选择一份豆单');
+      drawRecipe();
+      $('#picker').classList.add('show');
+      $('#picker').setAttribute('aria-hidden','false');
+    }
+    function closePicker() { $('#picker').classList.remove('show'); $('#picker').setAttribute('aria-hidden','true'); }
+
+    function drawRecipe() {
+      const pool = data.beans.flatMap(bean => bean.recipes.map(recipe => ({bean, recipe})));
+      if (!pool.length) { $('#result').classList.add('show'); $('#result').innerHTML = '<p>这份豆单里暂时还没有配方。</p>'; return; }
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      $('#result').classList.add('show');
+      $('#result').innerHTML = `<span class="small">随机掉落</span><h3>${escapeHtml(picked.bean.name)} · ${escapeHtml(picked.recipe.name)}</h3><p>${escapeHtml(picked.recipe.summary)}</p><button class="secondary" id="showPicked">查看配方</button>`;
+      $('#showPicked').addEventListener('click', () => {
+        selectedBeanId = picked.bean.id; render(); closePicker();
+        requestAnimationFrame(() => {
+          renderSelectedBeanRecipe(picked.recipe.id, true);
+        });
+      });
+    }
+
+    function showToast(message) { const toast = $('#toast'); toast.textContent = message; toast.classList.add('show'); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200); }
+
+
+    // Explicit recipe timing, never guessed from prose or grinder numbers.
+    const TIMER_PLANS = {
+      'mucho-switch-immersion':[120,'打开阀门'],
+      'mucho-milk-flat-white':[70,'开始慢压'],
+      'mucho-cold-brew':null,
+      'panama-seven-pour':[120,'完成最后一投，等待滴滤'],
+      'panama-switch-iced':[135,'打开阀门'],
+      'common-milk-base':[90,'开始慢压'],
+      'common-switch-hot':[120,'打开阀门'],
+      'common-switch-iced':[135,'打开阀门'],
+      'common-iced-americano':[80,'开始慢压'],
+      'common-cold-brew':null,
+      'mono-fw':[75,'开始慢压'], 'mono-latte':[75,'开始慢压'],
+      'mono-americano':[60,'开始慢压'],
+      'sway-fw':[75,'开始慢压'], 'sway-flash':[105,'打开阀门'],
+      'sway-hot':[105,'打开阀门'],
+      'edn-flash':[135,'打开阀门'], 'edn-hot':[135,'打开阀门'],
+      'edn-bypass':[90,'开始慢压'],
+      'ea-latte':[75,'开始慢压'], 'ea-hot':[105,'打开阀门'],
+      'ea-americano':[60,'开始慢压']
+    };
+    let brewTimer = null, timerInterval = null, soundEnabled = true, audioContext = null;
+    const formatTime = seconds => {
+      seconds = Math.max(0, Math.ceil(seconds));
+      return String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
+    };
+    function timerPlan(recipe) {
+      if (recipe.timer && Number.isFinite(recipe.timer.seconds) && recipe.timer.seconds > 0)
+        return [recipe.timer.seconds, recipe.timer.action || '计时到点'];
+      return TIMER_PLANS[recipe.id];
+    }
+    function timerMarkup(recipe) {
+      const plan = timerPlan(recipe);
+      if (!plan) return '<p class="timer-note">此配方暂不内置倒计时。隔夜冷萃请用手机系统闹钟；未知配方需先明确提醒节点。</p>';
+      return '<section class="brew-timer" data-timer-id="' + escapeHtml(recipe.id) + '">' +
+        '<div class="timer-caption">冲煮计时 · 准备5秒 ＋ 正式' + formatTime(plan[0]) + '</div>' +
+        '<div class="timer-clock">00:05</div><div class="timer-message" aria-live="polite">准备好后，点击开始</div>' +
+        '<div class="timer-controls"><button class="primary timer-start" type="button">开始计时</button><button class="secondary timer-reset" type="button">重置</button></div>' +
+        '<div class="timer-sound"><label><input class="timer-sound-toggle" type="checkbox" ' + (soundEnabled ? 'checked' : '') + '> 声音提醒</label></div></section>';
+    }
+    function unlockAudio() {
+      try {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) throw new Error('浏览器不支持声音');
+        if (!audioContext || audioContext.state === 'closed') audioContext = new AudioCtor();
+        if (audioContext.state === 'suspended') audioContext.resume().catch(() => showToast('声音未启用，请点试听检查'));
+        return audioContext;
+      } catch (_) { showToast('声音不可用，仍可看屏幕计时'); return null; }
+    }
+    function playCue(kind, force = false) {
+      if ((!soundEnabled && !force) || document.hidden) return;
+      const ctx = audioContext;
+      if (!ctx || ctx.state !== 'running') return;
+      const notes = kind === 'prepare' ? [440] : kind === 'start' ? [660,880] : kind === 'step' ? [784,784] : [660,784,988];
+      const begin = ctx.currentTime;
+      notes.forEach((frequency,index) => {
+        const at = begin + index * .22;
+        const oscillator = ctx.createOscillator(), gain = ctx.createGain();
+        oscillator.type = 'sine'; oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0,at);
+        gain.gain.linearRampToValueAtTime(.12,at + .015);
+        gain.gain.exponentialRampToValueAtTime(.0001,at + .32);
+        oscillator.connect(gain); gain.connect(ctx.destination);
+        oscillator.start(at); oscillator.stop(at + .34);
+        oscillator.onended = () => {oscillator.disconnect();gain.disconnect();};
+      });
+    }
+    function allRecipes() {
+      return [...(data?.beans || []).flatMap(b => b.recipes), ...(data?.commonRecipes || [])];
+    }
+    function bindTimers(scope) {
+      scope.querySelectorAll('.brew-timer').forEach(widget => {
+        const id = widget.dataset.timerId;
+        widget.querySelector('.timer-start').addEventListener('click', () => controlTimer(id));
+        widget.querySelector('.timer-reset').addEventListener('click', () => {
+          if (brewTimer?.id === id) {brewTimer = null;clearInterval(timerInterval);}
+          updateTimerUI();
+        });
+        widget.querySelector('.timer-sound-toggle').addEventListener('change', event => {
+          soundEnabled = event.target.checked;
+          if (soundEnabled) unlockAudio();
+          updateTimerUI();
+        });
+        widget.querySelector('.timer-preview')?.addEventListener('click', () => {
+          const ctx = unlockAudio();
+          if (!ctx) return;
+          const demo = () => {
+            playCue('prepare',true);
+            setTimeout(() => playCue('start',true),700);
+            setTimeout(() => playCue('end',true),1500);
+          };
+          if (ctx.state === 'running') demo();
+          else ctx.resume().then(demo).catch(() => showToast('请检查音量，再试一次'));
+          showToast('试听：准备 → 正式开始 → 到点');
+        });
+      });
+      updateTimerUI();
+    }
+    function controlTimer(id) {
+      const recipe = allRecipes().find(r => r.id === id), plan = recipe && timerPlan(recipe);
+      if (!plan) return;
+      if (brewTimer?.id !== id || brewTimer.phase === 'done') {
+        if (brewTimer && brewTimer.phase !== 'done' && !window.confirm('另一杯正在计时。结束它并开始这一杯？')) return;
+        const ctx = unlockAudio();
+        brewTimer = {id, name:recipe.name, seconds:plan[0], action:plan[1], phase:'prepare',
+          deadline:Date.now()+5000, paused:false, remaining:5000, late:false,
+          events:(recipe.timer?.events || []).filter(e=>Number.isFinite(e.seconds) && e.seconds>0 && e.seconds<plan[0]).slice().sort((a,b)=>a.seconds-b.seconds),
+          nextEvent:0, currentAction:recipe.timer?.startAction || '开始注水'};
+        clearInterval(timerInterval);
+        timerInterval = setInterval(tickTimer,100);
+        if (ctx?.state === 'running') playCue('prepare');
+        else if (ctx) ctx.resume().then(() => {if(brewTimer?.id===id && brewTimer.phase==='prepare') playCue('prepare');}).catch(()=>{});
+      } else if (brewTimer.paused) {
+        unlockAudio();
+        brewTimer.deadline = Date.now() + brewTimer.remaining;
+        brewTimer.paused = false;
+      } else {
+        // Resolve a boundary before pausing, so a zero-second phase cannot get stuck.
+        tickTimer();
+        if (brewTimer.phase !== 'done') {
+          brewTimer.remaining = Math.max(0,brewTimer.deadline-Date.now());
+          brewTimer.paused = true;
+        }
+      }
+      updateTimerUI();
+    }
+    function tickTimer() {
+      const t = brewTimer;
+      if (!t || t.paused || t.phase === 'done') return;
+      const now = Date.now();
+      if (now >= t.deadline && t.phase === 'prepare') {
+        const originalDeadline = t.deadline;
+        t.phase = 'brew'; t.deadline = originalDeadline + t.seconds*1000;
+        if (now-originalDeadline < 1500 && !document.hidden) playCue('start');
+        else t.late = true;
+      }
+      if (t.phase === 'brew') {
+        const elapsed = t.seconds - Math.max(0,t.deadline-now)/1000;
+        let latest = null;
+        while (t.nextEvent < t.events.length && elapsed >= t.events[t.nextEvent].seconds) {
+          latest = t.events[t.nextEvent++]; t.currentAction = latest.action;
+        }
+        if (latest && now < t.deadline) playCue('step');
+      }
+      if (now >= t.deadline && t.phase === 'brew') {
+        t.phase = 'done'; t.remaining = 0;
+        if (now-t.deadline < 1500 && !document.hidden) playCue('end');
+        else t.late = true;
+        clearInterval(timerInterval);
+      }
+      updateTimerUI();
+    }
+    function updateTimerUI() {
+      document.querySelectorAll('.brew-timer').forEach(widget => {
+        const t = brewTimer?.id === widget.dataset.timerId ? brewTimer : null;
+        const remaining = t ? (t.paused ? t.remaining : Math.max(0,t.deadline-Date.now())) : 5000;
+        widget.querySelector('.timer-clock').textContent = formatTime(t?.phase === 'done' ? 0 : remaining/1000);
+        const message = !t ? '准备好后，点击开始' : t.phase === 'done' ? t.action :
+          (t.paused ? '已暂停 · ' : '') + (t.phase === 'prepare' ? '准备器具，倒数结束后开始注水' : t.currentAction + ' · ' + (t.events[t.nextEvent] ? '下一步 ' + formatTime(t.events[t.nextEvent].seconds) + ' ' + t.events[t.nextEvent].action : '到点后' + t.action));
+        widget.querySelector('.timer-message').textContent = message + (t?.late ? '（后台或延迟后已校正，提醒可能错过；必要时重置）' : '');
+        widget.querySelector('.timer-start').textContent = !t || t.phase==='done' ? '开始计时' : t.paused ? '继续计时' : '暂停';
+        widget.querySelector('.timer-sound-toggle').checked = soundEnabled;
+      });
+      const bar = $('#activeTimer');
+      bar.hidden = !brewTimer;
+      if (brewTimer) {
+        const t = brewTimer, remaining = t.paused ? t.remaining : Math.max(0,t.deadline-Date.now());
+        bar.textContent = t.name + ' · ' + (t.phase==='done' ? t.action : (t.paused ? '已暂停 ' : t.phase==='prepare' ? '准备 ' : '冲煮 ') + formatTime(remaining/1000)) + ' ';
+        const jump = document.createElement('button');
+        jump.textContent = '回到计时器';
+        jump.onclick = () => {
+          const bean = data.beans.find(b => b.recipes.some(r => r.id===t.id));
+          if (bean) {selectedBeanId=bean.id;render();renderSelectedBeanRecipe(t.id);}
+          else {const card = document.getElementById('recipe-'+t.id);if(card)card.classList.add('open');}
+          document.getElementById('recipe-'+t.id)?.scrollIntoView({behavior:'smooth',block:'center'});
+        };
+        bar.appendChild(jump);
+      }
+    }
+    document.addEventListener('visibilitychange', () => {if(!document.hidden) tickTimer();});
+
+    $('#fileInput').addEventListener('change', event => {
+      const file = event.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { try { loadBatch(JSON.parse(reader.result)); showToast('豆单已载入'); } catch (error) { showToast(`无法读取：${error.message}`); } };
+      reader.readAsText(file, 'utf-8'); event.target.value = '';
+    });
+    $('#pickButton').addEventListener('click', openPicker);
+    $('#closePicker').addEventListener('click', closePicker);
+    $('#picker').addEventListener('click', event => { if (event.target === $('#picker')) closePicker(); });
+    $('#drawButton').addEventListener('click', drawRecipe);
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) loadBatch(JSON.parse(saved), false); else { $('#emptyState').style.display = 'block'; }
+    } catch (_) { localStorage.removeItem(STORAGE_KEY); $('#emptyState').style.display = 'block'; }
+  </script>
+</body>
+</html>
