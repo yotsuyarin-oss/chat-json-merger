@@ -21,10 +21,10 @@
     .sub{font-size:16px;line-height:1.7;color:var(--muted);max-width:650px}
     .privacy{display:inline-flex;gap:8px;align-items:center;margin-top:14px;padding:8px 11px;border:1px solid #d8ded4;background:var(--soft);border-radius:999px;font-size:13px;color:#536154}
     .card{background:rgba(255,253,249,.94);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px}
-    .drop{border:1.5px dashed #b9b3aa;border-radius:18px;padding:32px 18px;text-align:center;background:#fbf8f3;transition:.18s ease;cursor:pointer}
-    .drop.drag{border-color:var(--accent);background:#f1f5ee;transform:translateY(-1px)}
+    .drop{display:block;width:100%;border:2px dashed #b9b3aa;border-radius:18px;padding:30px 18px;text-align:center;background:#fbf8f3;transition:.18s ease;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+    .drop.drag,.drop:active{border-color:var(--accent);background:#f1f5ee;transform:translateY(-1px)}
     .drop strong{display:block;font-size:18px;margin-bottom:7px}
-    .drop p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+    .drop p{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.6}.pick-hint{display:inline-flex;align-items:center;justify-content:center;margin-top:8px;padding:9px 14px;border-radius:999px;background:var(--soft);color:var(--accent2);font-size:14px;font-weight:700;border:1px solid #d8ded4}
     input[type=file]{display:none}
     .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
     button,.buttonlike{appearance:none;border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px}
@@ -59,7 +59,8 @@
     <section class="card">
       <label class="drop" id="dropZone" for="fileInput">
         <strong>选择多个 JSON 文件</strong>
-        <p>点这里选择，或在电脑上拖进来。iPhone / iPad 也可以从“文件”App 多选。</p>
+        <span class="pick-hint">点这里打开“文件”并选择</span>
+        <p>iPhone / iPad 可以一次多选；电脑也可以直接拖进这个框。</p>
       </label>
       <input id="fileInput" type="file" accept=".json,application/json,text/json" multiple />
 
